@@ -2003,3 +2003,17 @@ input,select,textarea { background:#fff; color:#101010; border-color:#999; }
 .form-status.is-success {color:#13643b;}
 .form-status.is-error {color:#a5162a;}
 .site-header {background:#000;}
+
+/* Keep the primary inquiry action reachable without opening the mobile menu. */
+.mobile-quote-cta { display: none; }
+@media (max-width: 1120px) {
+  .site-header .navbar { grid-template-columns: minmax(0, 1fr) auto auto; gap: clamp(6px, 2vw, 16px); }
+  .site-header .brand-home { width: min(310px, 100%); max-width: 100%; min-width: 0; }
+  .mobile-quote-cta {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 clamp(8px, 2vw, 16px); font-size: 0.8rem;
+    font-weight: 700; white-space: nowrap; color: #fff; background: #063cff;
+  }
+  .mobile-quote-cta:hover { background: #0027c9; }
+  .mobile-quote-cta:focus-visible { outline: 3px solid #27567b; outline-offset: 3px; }
+}
