@@ -25,3 +25,28 @@ test("all eight signed-out landing routes get unique HTML metadata and their act
   assert.ok((await readFile("dist/assets/bsd-share-card-v1.jpg")).length > 1000);
   assert.match(await readFile("dist/404.html", "utf8"), /Page Not Found/);
 });
+
+test("all public routes use only same-origin fonts and keep their original families", async () => {
+  const css = await readFile("dist/styles.css", "utf8");
+  const { headers } = JSON.parse(await readFile("vercel.json", "utf8"));
+  const config = JSON.stringify(headers);
+  const externalFontHosts = /fonts\.(?:googleapis|gstatic)\.com/i;
+  assert.doesNotMatch(css, externalFontHosts);
+  assert.doesNotMatch(config, externalFontHosts);
+  assert.match(config, /font-src 'self'/);
+  for (const { path } of Object.values(pages)) {
+    const file = path === "/" ? "index.html" : path.slice(1) + ".html";
+    assert.doesNotMatch(await readFile("dist/" + file, "utf8"), externalFontHosts);
+  }
+  for (const family of ["Inter", "Space Grotesk"]) {
+    assert.match(css, new RegExp("font-family: '" + family + "'"));
+    const license = family.toLowerCase().replace(/ /g, "-") + "-OFL.txt";
+    assert.match(await readFile("dist/assets/fonts/bsd-v1/" + license, "utf8"), /SIL OPEN FONT LICENSE/);
+  }
+  const fontAssets = Array.from(css.matchAll(/url\((\/assets\/fonts\/bsd-v1\/[^)]+\.woff2)\)/g), match => match[1]);
+  assert.equal(new Set(fontAssets).size, 10);
+  for (const asset of fontAssets) {
+    const bytes = await readFile("dist" + asset);
+    assert.equal(bytes.subarray(0, 4).toString("ascii"), "wOF2");
+  }
+});
