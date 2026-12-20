@@ -81,9 +81,8 @@ if (manifest.start_url !== "/" || manifest.scope !== "/") {
   fail("Manifest start_url/scope should remain rooted at /.");
 }
 
-const rewriteDestinations = new Set((vercel.rewrites || []).map((rewrite) => rewrite.destination));
-if (!rewriteDestinations.has("/")) {
-  fail("vercel.json does not rewrite app routes to the SPA entry.");
+if (vercel.outputDirectory !== "dist" || !vercel.cleanUrls || (vercel.rewrites || []).some((rule) => requiredRoutes.includes(rule.source))) {
+  fail("Public routes must serve their generated HTML instead of rewriting to the home document.");
 }
 
 for (const endpoint of [

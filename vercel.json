@@ -1,14 +1,10 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/home", "destination": "/" },
-    { "source": "/services", "destination": "/" },
-    { "source": "/projects", "destination": "/" },
-    { "source": "/process", "destination": "/" },
-    { "source": "/pricing", "destination": "/" },
-    { "source": "/policies", "destination": "/" },
-    { "source": "/contact", "destination": "/" },
-    { "source": "/reviews", "destination": "/" }
+    {
+      "source": "/home",
+      "destination": "/"
+    }
   ],
   "headers": [
     {
@@ -41,5 +37,7 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
 }

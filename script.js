@@ -1,3 +1,5 @@
+import { pages, updateMetadata } from "./site-pages.mjs";
+
 const CONFIG = {
   domain: "https://www.brandonstlewisdesign.shop",
   email: "brandonstlewis73@gmail.com",
@@ -5,16 +7,7 @@ const CONFIG = {
   instagram: "https://www.instagram.com/bsd_designs_/",
 };
 
-const PAGES = new Map([
-  ["home", { path: "/", title: "BSD | Brandon St Lewis Designs" }],
-  ["services", { path: "/services", title: "Services | BSD" }],
-  ["projects", { path: "/projects", title: "Featured Work | BSD" }],
-  ["process", { path: "/process", title: "Process | BSD" }],
-  ["pricing", { path: "/pricing", title: "Pricing | BSD" }],
-  ["policies", { path: "/policies", title: "Policies | BSD" }],
-  ["contact", { path: "/contact", title: "Contact | BSD" }],
-  ["reviews", { path: "/reviews", title: "Reviews | BSD" }],
-]);
+const PAGES = new Map(Object.entries(pages));
 
 const PAYMENT_PACKAGES = {
   starter: { name: "Starter Design Package", amount: "95.00" },
@@ -143,7 +136,7 @@ function routeTo(page, options = {}) {
   });
 
   document.body.dataset.page = page;
-  document.title = PAGES.get(page)?.title || "BSD";
+  updateMetadata(page);
   updateRouteLinks(page);
 
   if (options.replace) {

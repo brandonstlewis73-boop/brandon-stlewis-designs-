@@ -8,7 +8,8 @@
     "dev": "node server.mjs",
     "check": "node --check script.js",
     "check:api": "node --check api/contact.js && node --check api/review.js && node --check api/paypal-config.js && node --check api/create-paypal-order.js && node --check api/capture-paypal-order.js",
-    "test": "npm run check && npm run check:api && node scripts/audit-site.mjs && npm run test:reviews",
-    "test:reviews": "node --test tests/reviews.cjs"
+    "test": "npm run check && npm run check:api && node scripts/audit-site.mjs && npm run test:reviews && npm run build && node --test tests/site-pages.mjs",
+    "test:reviews": "node --test tests/reviews.cjs",
+    "build": "node scripts/build-site.mjs"
   }
 }

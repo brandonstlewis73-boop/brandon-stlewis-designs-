@@ -3,16 +3,20 @@ const require = createRequire(import.meta.url);
 const reviewHandler = require("./api/review.js");
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { renderPage } from "./scripts/render-pages.mjs";
+import { pages } from "./site-pages.mjs";
 import { extname, join, resolve } from "node:path";
 
 const root = process.cwd();
 const port = Number(process.env.PORT || 4173);
-const appRoutes = new Set(["/", "/home", "/services", "/projects", "/process", "/pricing", "/policies", "/contact", "/reviews"]);
+const appRoutes = new Map(Object.entries(pages).map(([name, { path }]) => [path, name]));
+appRoutes.set("/home", "home");
 
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".png": "image/png",
@@ -41,7 +45,8 @@ createServer(async (request, response) => {
       return;
     }
 
-    const routePath = appRoutes.has(pathname.replace(/\/+$/, "") || "/") ? "/index.html" : pathname === "/" ? "/index.html" : pathname;
+    const page = appRoutes.get(pathname.replace(/\/+$/, "") || "/");
+    const routePath = page ? "/index.html" : pathname;
     const filePath = resolve(join(root, pathname));
     const resolvedPath = resolve(join(root, routePath));
 
@@ -55,7 +60,7 @@ createServer(async (request, response) => {
     response.writeHead(200, {
       "Content-Type": types[extname(resolvedPath).toLowerCase()] || "application/octet-stream",
     });
-    response.end(file);
+    response.end(page ? renderPage(file.toString("utf8"), page) : file);
   } catch {
     response.writeHead(404);
     response.end("Not found");
