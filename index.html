@@ -569,9 +569,9 @@
               by payment providers and are not stored on this website.
             </p>
             <p>
-              Form submissions may be routed through BSD's serverless endpoints, email providers,
-              or FormSubmit fallback delivery. Do not submit passwords, card numbers, or highly
-              sensitive documents through the public contact form.
+              Project requests are sent through BSD's serverless contact endpoint and email provider.
+              Reviews use a separate review service and may have FormSubmit fallback delivery.
+              Do not submit passwords, card numbers, or highly sensitive documents through the public contact form.
             </p>
           </article>
 
@@ -617,6 +617,9 @@
       </section>
 
       <section class="page" id="contact" data-page="contact" hidden aria-labelledby="contact-title">
+        <noscript>
+          <p class="form-status">The project form needs JavaScript. Please <a href="mailto:brandonstlewis73@gmail.com">email BSD directly</a> with your project details.</p>
+        </noscript>
         <div class="contact-layout">
           <div class="contact-copy reveal">
             <p class="section-label">Contact</p>
@@ -643,15 +646,10 @@
             class="lead-form reveal"
             id="lead-form"
             data-api="/api/contact"
-            action="https://formsubmit.co/brandonstlewis73@gmail.com"
+            action="/api/contact"
             method="post"
             novalidate
           >
-            <input type="hidden" name="_subject" value="New BSD Lead" />
-            <input type="hidden" name="_captcha" value="false" />
-            <input type="hidden" name="_template" value="table" />
-            <input type="hidden" name="_autoresponse" value="Thank you for contacting BSD. Your project request was received and will be reviewed shortly." />
-            <input type="hidden" name="_next" value="https://www.brandonstlewisdesign.shop/contact" />
             <label class="honeypot" aria-hidden="true">
               Leave this field empty
               <input name="website_url" type="text" tabindex="-1" autocomplete="off" />
@@ -713,7 +711,8 @@
               <textarea name="message" rows="5" required></textarea>
             </label>
             <p class="form-status" id="form-status" aria-live="polite"></p>
-            <button class="button button-primary full" type="submit">Submit Project Request</button>
+            <p class="form-status full">Prefer email? <a href="mailto:brandonstlewis73@gmail.com" data-track="email_click">Email BSD directly</a>.</p>
+            <button class="button button-primary full" type="submit" disabled>Submit Project Request</button>
           </form>
         </div>
       </section>

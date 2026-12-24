@@ -475,29 +475,35 @@ function formPayload(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
-function nativeFallbackSubmit(form, status) {
-  if (!form.action) return false;
-  status.textContent = "Secure email fallback is opening...";
-  form.dataset.nativeSubmit = "true";
-  HTMLFormElement.prototype.submit.call(form);
-  return true;
+function contactFailureMessage(response, data) {
+  if (response?.status === 429) {
+    return "Too many requests. Please wait before trying again, or email BSD directly. Your details are still here.";
+  }
+  if (response?.status === 400 || response?.status === 413) {
+    return "Please check your project details and try again. Your details are still here.";
+  }
+  if (response?.status === 503 || data?.emailConfigured === false || data?.local === true) {
+    return "Email delivery is unavailable here. Your details are still here. Please email BSD directly.";
+  }
+  return "Delivery could not be confirmed. Your details are still here. Please try again or email BSD directly.";
 }
 
 function initAsyncForm(formId, statusId, successMessage, eventName) {
   const form = document.getElementById(formId);
   const status = document.getElementById(statusId);
   if (!form || !status) return;
+  const submit = form.querySelector('button[type="submit"]');
+  if (!submit) return;
+  const isContact = formId === "lead-form";
 
   form.addEventListener("input", () => markInvalidFields(form));
   form.addEventListener("change", () => markInvalidFields(form));
 
   form.addEventListener("submit", async (event) => {
-    if (form.dataset.nativeSubmit === "true") return;
     event.preventDefault();
+    if (submit.disabled) return;
 
-    const submit = form.querySelector('button[type="submit"]');
     const payload = formPayload(form);
-
     if (payload.website_url) {
       status.textContent = "Submission blocked.";
       status.className = "form-status is-error";
@@ -523,34 +529,34 @@ function initAsyncForm(formId, statusId, successMessage, eventName) {
         body: JSON.stringify(payload),
       });
 
-      const responseData = await response.json().catch(() => ({}));
-      if (response.ok && responseData.emailConfigured !== false) {
+      const responseData = await response.json().catch(() => null);
+      const accepted = isContact
+        ? response.ok && responseData?.ok === true && responseData?.emailConfigured === true && responseData?.local !== true
+        : response.ok && responseData && !responseData.error;
+      if (accepted) {
         form.reset();
         form.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
         status.textContent = successMessage;
         status.className = "form-status is-success";
-        submit.disabled = false;
         track(eventName);
         if (formId === "review-form") loadReviews();
         return;
       }
-      if (formId === "review-form") throw new Error(responseData.error || "Your review could not be published.");
-    } catch (error) {
-      if (formId === "review-form") {
-        status.textContent = error.message || "Your review could not be published. Please try again.";
-        status.className = "form-status is-error";
-        submit.disabled = false;
-        return;
-      }
-      // The static local server does not run Vercel functions. Fall back below.
-    }
-
-    if (!nativeFallbackSubmit(form, status)) {
-      status.textContent = "Submission could not be sent. Please email BSD directly.";
+      status.textContent = isContact ? contactFailureMessage(response, responseData)
+        : responseData?.error || "Your review could not be published. Please try again.";
       status.className = "form-status is-error";
+    } catch {
+      status.textContent = isContact ? contactFailureMessage()
+        : "Your review could not be published. Please try again.";
+      status.className = "form-status is-error";
+    } finally {
       submit.disabled = false;
     }
   });
+
+  // A native contact POST cannot satisfy the first-party JSON contract.
+  // Only enable submission after this handler is installed.
+  if (isContact) submit.disabled = false;
 }
 
 let paymentsPrepared = false;
