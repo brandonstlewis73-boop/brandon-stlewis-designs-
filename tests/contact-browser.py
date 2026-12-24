@@ -76,6 +76,7 @@ try:
             form = page.locator("#lead-form")
             submit = form.get_by_role("button", name="Submit Project Request")
             expect(submit).to_be_enabled()
+            expect(page.locator("#lead-form-unavailable")).to_be_hidden()
             assert form.get_attribute("action") == "/api/contact"
             expect(form.get_by_role("link",name="Email BSD directly")).to_be_visible()
             for key,value in fixture.items():
@@ -100,11 +101,11 @@ try:
             context.close()
             print("PASS:", name, flush=True)
 
-        context=browser.new_context(viewport={"width":390,"height":844},javascript_enabled=False,service_workers="block")
+        context=browser.new_context(viewport={"width":390,"height":844},java_script_enabled=False,service_workers="block")
         context.route("**/*",lambda route: route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
         page=context.new_page()
         page.goto(origin+"/contact", wait_until="domcontentloaded")
-        expect(page.get_by_text("The project form needs JavaScript.",exact=False)).to_be_visible()
+        expect(page.locator("#lead-form-unavailable")).to_be_visible()
         expect(page.locator("#lead-form button[type=submit]")).to_be_disabled()
         assert page.locator("#lead-form").get_attribute("action")=="/api/contact"
         context.close()

@@ -94,5 +94,5 @@ test('generated contact form is first-party and disabled until script, with expl
   assert.doesNotMatch(form,/formsubmit\.co|name="_captcha"/i);
   assert.match(form,/<button[^>]*type="submit"[^>]*disabled/);
   assert.match(form,/href="mailto:brandonstlewis73@gmail\.com"/);
-  assert.match(html,/<noscript>[\s\S]*?The project form needs JavaScript\.[\s\S]*?<\/noscript>/);
+  assert.match(html,/id="lead-form-unavailable">If the project form is unavailable/);
 });

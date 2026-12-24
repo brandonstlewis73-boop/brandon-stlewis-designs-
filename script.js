@@ -556,7 +556,10 @@ function initAsyncForm(formId, statusId, successMessage, eventName) {
 
   // A native contact POST cannot satisfy the first-party JSON contract.
   // Only enable submission after this handler is installed.
-  if (isContact) submit.disabled = false;
+  if (isContact) {
+    submit.disabled = false;
+    document.getElementById("lead-form-unavailable")?.setAttribute("hidden", "");
+  }
 }
 
 let paymentsPrepared = false;
