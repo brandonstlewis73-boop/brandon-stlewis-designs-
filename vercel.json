@@ -39,5 +39,10 @@
     }
   ],
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "fix/bsd-contact-security-20261224": false
+    }
+  }
 }

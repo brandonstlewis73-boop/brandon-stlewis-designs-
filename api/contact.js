@@ -1,25 +1,50 @@
 const rateLimit = new Map();
+const MAX_BODY = 20_000;
+const MAX_RATE_KEYS = 5000;
 
-function readJson(req) {
-  if (req.body && typeof req.body === "object") return Promise.resolve(req.body);
-  return new Promise((resolve, reject) => {
-    let body = "";
-    req.on("data", (chunk) => {
-      body += chunk;
-      if (body.length > 20_000) {
-        req.destroy();
-        reject(new Error("Request too large"));
-      }
-    });
-    req.on("end", () => {
-      try {
-        resolve(body ? JSON.parse(body) : {});
-      } catch {
-        reject(new Error("Invalid JSON"));
-      }
-    });
-    req.on("error", reject);
-  });
+function inputError(status, message) {
+  return Object.assign(new Error(message), { inputStatus: status });
+}
+
+function ensureObject(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw inputError(400, "Invalid JSON object");
+  }
+  if (Buffer.byteLength(JSON.stringify(value)) > MAX_BODY) {
+    throw inputError(413, "Request too large");
+  }
+  return value;
+}
+
+async function readJson(req) {
+  if (Number(req.headers["content-length"]) > MAX_BODY) {
+    throw inputError(413, "Request too large");
+  }
+  if (req.body !== undefined) {
+    if (typeof req.body === "string" || Buffer.isBuffer(req.body)) {
+      if (Buffer.byteLength(req.body) > MAX_BODY) throw inputError(413, "Request too large");
+      try { return ensureObject(JSON.parse(req.body.toString())); }
+      catch (error) { throw error.inputStatus ? error : inputError(400, "Invalid JSON"); }
+    }
+    return ensureObject(req.body);
+  }
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > MAX_BODY) throw inputError(413, "Request too large");
+    chunks.push(buffer);
+  }
+  try { return ensureObject(JSON.parse(Buffer.concat(chunks).toString("utf8"))); }
+  catch (error) { throw error.inputStatus ? error : inputError(400, "Invalid JSON"); }
+}
+
+function permittedOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // Non-browser clients still require all server validations.
+  if (["https://www.brandonstlewisdesign.shop", "https://brandonstlewisdesign.shop", "https://brandon-stlewis-designs.vercel.app"].includes(origin)) return true;
+  return !process.env.VERCEL && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
 }
 
 function clientIp(req) {
@@ -32,6 +57,9 @@ function clientIp(req) {
 function limited(req) {
   const ip = clientIp(req);
   const now = Date.now();
+  // This is a best-effort per-instance guard, not distributed bot protection.
+  for (const [key, entry] of rateLimit) if (entry.reset <= now) rateLimit.delete(key);
+  if (!rateLimit.has(ip) && rateLimit.size >= MAX_RATE_KEYS) return true;
   const hit = rateLimit.get(ip) || { count: 0, reset: now + 10 * 60 * 1000 };
   if (now > hit.reset) {
     hit.count = 0;
@@ -84,9 +112,16 @@ async function sendEmail({ subject, html, replyTo }) {
 
 module.exports = async function handler(req, res) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
     res.statusCode = 405;
     res.end(JSON.stringify({ error: "Method not allowed" }));
+    return;
+  }
+
+  if (!permittedOrigin(req)) {
+    res.statusCode = 403;
+    res.end(JSON.stringify({ error: "Request not allowed" }));
     return;
   }
 
@@ -146,6 +181,11 @@ module.exports = async function handler(req, res) {
     res.statusCode = 200;
     res.end(JSON.stringify({ ok: true, emailConfigured: true }));
   } catch (error) {
+    if (error.inputStatus) {
+      res.statusCode = error.inputStatus;
+      res.end(JSON.stringify({ error: error.message }));
+      return;
+    }
     res.statusCode = 500;
     res.end(JSON.stringify({ error: "Submission failed" }));
   }
